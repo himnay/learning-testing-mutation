@@ -5,7 +5,8 @@
   <img src="https://raw.githubusercontent.com/hcoles/pitest-site/gh-pages/images/pit-black-150x152.png" alt="PIT (pitest.org)" width="90"/>
 </picture>
 
-## <span style="color:hsl(212,80%,58%)">Table of contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(212,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
 1. 🧬 [What is Mutation Testing?](#what-is-mutation-testing)
 2. 🔨 [Parent POM Hierarchy](#parent-pom-hierarchy)
@@ -24,7 +25,7 @@ Inherits shared plugin management from the corporate `super-pom`.
 ---
 
 <a id="what-is-mutation-testing"></a>
-## <span style="color:hsl(349,80%,58%)">1. 🧬 What is Mutation Testing?</span>
+## <span style="color:hsl(349,80%,58%)">1. 🧬 <a name="h-01-what-is-mutation-testing"><img src="images/icons/heading/README/01-what-is-mutation-testing.svg" height="36" align="middle" alt="What is Mutation Testing?"></a></span>
 
 Mutation testing evaluates test-suite quality by automatically introducing small code changes (mutations)
 into production source — flipping `>` to `>=`, negating a boolean, removing a return value — then running
@@ -50,7 +51,7 @@ flowchart LR
 ---
 
 <a id="parent-pom-hierarchy"></a>
-## <span style="color:hsl(127,80%,58%)">2. 🔨 Parent POM Hierarchy</span>
+## <span style="color:hsl(127,80%,58%)">2. 🔨 <a name="h-02-parent-pom-hierarchy"><img src="images/icons/heading/README/02-parent-pom-hierarchy.svg" height="36" align="middle" alt="Parent POM Hierarchy"></a></span>
 
 ```
 org.springframework.boot:spring-boot-starter-parent:4.1.2
@@ -82,7 +83,7 @@ The super-pom supplies:
 ---
 
 <a id="project-structure"></a>
-## <span style="color:hsl(264,80%,58%)">3. 🏗️ Project Structure</span>
+## <span style="color:hsl(264,80%,58%)">3. 🏗️ <a name="h-03-project-structure"><img src="images/icons/heading/README/03-project-structure.svg" height="36" align="middle" alt="Project Structure"></a></span>
 
 ```
 src/
@@ -108,7 +109,7 @@ src/
 ---
 
 <a id="design-patterns-gof"></a>
-## <span style="color:hsl(42,80%,58%)">4. 🏗️ Design Patterns (GoF)</span>
+## <span style="color:hsl(42,80%,58%)">4. 🏗️ <a name="h-04-design-patterns-gof"><img src="images/icons/heading/README/04-design-patterns-gof.svg" height="36" align="middle" alt="Design Patterns (GoF)"></a></span>
 
 | Pattern         | Where applied                                         | Why                                                    |
 |-----------------|-------------------------------------------------------|--------------------------------------------------------|
@@ -121,7 +122,7 @@ src/
 ---
 
 <a id="tech-stack"></a>
-## <span style="color:hsl(179,80%,58%)">5. 🧰 Tech Stack</span>
+## <span style="color:hsl(179,80%,58%)">5. 🧰 <a name="h-05-tech-stack"><img src="images/icons/heading/README/05-tech-stack.svg" height="36" align="middle" alt="Tech Stack"></a></span>
 
 | Component               | Version | Source                                                       |
 |-------------------------|---------|--------------------------------------------------------------|
@@ -135,7 +136,7 @@ src/
 ---
 
 <a id="junit-jupiter-features-used"></a>
-## <span style="color:hsl(317,80%,58%)">6. 🧪 JUnit Jupiter Features Used</span>
+## <span style="color:hsl(317,80%,58%)">6. 🧪 <a name="h-06-junit-jupiter-features-used"><img src="images/icons/heading/README/06-junit-jupiter-features-used.svg" height="36" align="middle" alt="JUnit Jupiter Features Used"></a></span>
 
 | Feature                                   | Where                                      |
 |-------------------------------------------|--------------------------------------------|
@@ -151,7 +152,7 @@ src/
 ---
 
 <a id="pitest-mutation-coverage--what-each-test-kills"></a>
-## <span style="color:hsl(94,80%,58%)">7. 🧬 PITest Mutation Coverage — What Each Test Kills</span>
+## <span style="color:hsl(94,80%,58%)">7. 🧬 <a name="h-07-pitest-mutation-coverage-what-each-test-kills"><img src="images/icons/heading/README/07-pitest-mutation-coverage-what-each-test-kills.svg" height="36" align="middle" alt="PITest Mutation Coverage — What Each Test Kills"></a></span>
 
 What `mvn verify` leaves in `target/pit-reports/` for this project — the summary, and one class
 opened up: every covered line carries its mutant count, and each mutant says how it was killed:
@@ -201,7 +202,7 @@ The 22 mutants that are not killed fall into three groups:
 ---
 
 <a id="running-tests"></a>
-## <span style="color:hsl(232,80%,58%)">8. 🧪 Running Tests</span>
+## <span style="color:hsl(232,80%,58%)">8. 🧪 <a name="h-08-running-tests"><img src="images/icons/heading/README/08-running-tests.svg" height="36" align="middle" alt="Running Tests"></a></span>
 
 ```bash
 mvn test                  # the 177 unit tests, then PIT (it is bound to the test phase)
@@ -209,7 +210,7 @@ mvn test -DskipPitest     # the unit tests only
 ```
 
 <a id="running-mutation-coverage-only"></a>
-## <span style="color:hsl(9,80%,58%)">9. 🧬 Running Mutation Coverage Only</span>
+## <span style="color:hsl(9,80%,58%)">9. 🧬 <a name="h-09-running-mutation-coverage-only"><img src="images/icons/heading/README/09-running-mutation-coverage-only.svg" height="36" align="middle" alt="Running Mutation Coverage Only"></a></span>
 
 ```bash
 mvn test-compile org.pitest:pitest-maven:mutationCoverage
@@ -222,7 +223,7 @@ folders unless `timestampedReports` is set).
 ---
 
 <a id="references"></a>
-## <span style="color:hsl(147,80%,58%)">10. 📚 References</span>
+## <span style="color:hsl(147,80%,58%)">10. 📚 <a name="h-10-references"><img src="images/icons/heading/README/10-references.svg" height="36" align="middle" alt="References"></a></span>
 
 <ul>
 
