@@ -1,240 +1,323 @@
-# <span style="color:hsl(74,80%,58%)">Mutation Testing with PITest</span>
+# <span style="color:hsl(74,80%,40%)">Mutation Testing with PITest</span>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hcoles/pitest-site/gh-pages/images/pit-white-150x152.png">
   <img src="https://raw.githubusercontent.com/hcoles/pitest-site/gh-pages/images/pit-black-150x152.png" alt="PIT (pitest.org)" width="90"/>
 </picture>
 
+A small Maven project that shows how to test your tests. It has a handful of plain Java classes
+(a calculator, a stock counter, a bank account, a discount service), their JUnit tests, and
+[PITest](https://pitest.org) (PIT for short), the mutation testing tool for Java.
+
+On the current code, PIT makes 324 small changes and the 180 tests notice 308 of them (95%).
+This page explains what that sentence means, follows one unnoticed change until a new test catches
+it, and accounts for the 16 that are left.
+
 <a id="table-of-contents"></a>
-## <span style="color:hsl(212,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
+## <span style="color:hsl(355,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of Contents"></a></span>
 
-1. 🧬 [What is Mutation Testing?](#what-is-mutation-testing)
-2. 🔨 [Parent POM Hierarchy](#parent-pom-hierarchy)
-3. 🏗️ [Project Structure](#project-structure)
-4. 🏗️ [Design Patterns (GoF)](#design-patterns-gof)
-5. 🧰 [Tech Stack](#tech-stack)
-6. 🧪 [JUnit Jupiter Features Used](#junit-jupiter-features-used)
-7. 🧬 [PITest Mutation Coverage — What Each Test Kills](#pitest-mutation-coverage--what-each-test-kills)
-8. 🧪 [Running Tests](#running-tests)
-9. 🧬 [Running Mutation Coverage Only](#running-mutation-coverage-only)
-10. 📚 [References](#references)
+1. 🧬 [What is mutation testing?](#1-what-is-mutation-testing)
+2. 🔎 [One mutant, from survived to killed](#2-one-mutant-from-survived-to-killed)
+   - 2.1 [A test can also pass for the wrong reason](#21-a-test-can-also-pass-for-the-wrong-reason)
+3. 📊 [How do you read the report?](#3-how-do-you-read-the-report)
+4. 🧪 [Which tests kill which mutants?](#4-which-tests-kill-which-mutants)
+5. 🧟 [The 16 mutants that stay alive](#5-the-16-mutants-that-stay-alive)
+6. 🚀 [How do you run it?](#6-how-do-you-run-it)
+7. 🏗️ [What is in the project?](#7-what-is-in-the-project)
+8. 🔨 [How is the build set up?](#8-how-is-the-build-set-up)
+9. 📚 [References](#9-references)
 
-A Maven project demonstrating mutation testing using [PITest](https://pitest.org) with JUnit 6 (Jupiter API) and Java 27. Current run: 177 tests, 324 mutations, 93% killed, test strength 95%.
-Inherits shared plugin management from the corporate `super-pom`.
+<a id="1-what-is-mutation-testing"></a>
+## <span style="color:hsl(132,80%,58%)">1. 🧬 <a name="h-01-what-is-mutation-testing"><img src="images/icons/heading/README/01-what-is-mutation-testing.svg" height="36" align="middle" alt="What is mutation testing?"></a></span>
 
----
+Line coverage tells you which lines your tests *run*. It does not tell you whether the tests would
+*notice* if those lines were wrong. A test without a single assertion can reach 100% line coverage.
 
-<a id="what-is-mutation-testing"></a>
-## <span style="color:hsl(349,80%,58%)">1. 🧬 <a name="h-01-what-is-mutation-testing"><img src="images/icons/heading/README/01-what-is-mutation-testing.svg" height="36" align="middle" alt="What is Mutation Testing?"></a></span>
+Mutation testing checks the second question directly: break the code on purpose, a little at a time,
+and see whether a test fails.
 
-Mutation testing evaluates test-suite quality by automatically introducing small code changes (mutations)
-into production source — flipping `>` to `>=`, negating a boolean, removing a return value — then running
-the tests against each mutated version.
-
-| Result       | Meaning                                               |
-|--------------|-------------------------------------------------------|
-| **Killed**   | At least one test failed — the mutation was caught. ✓ |
-| **Survived** | All tests passed — a coverage gap was revealed. ✗     |
-
-The goal is to maximise the percentage of killed mutants.
+1. PIT makes one small change in the compiled code, for example `>` becomes `>=`, or a returned
+   value becomes `0`. The changed version is called a **mutant**, and the rule that made the change
+   is called a **mutator**.
+2. It runs the tests that cover the changed line.
+3. It records the result, throws the mutant away and makes the next one.
 
 ```mermaid
 flowchart LR
-    src[Production code] --> pit[PITest]
-    pit -->|"flip > to >=, negate boolean,<br/>remove return …"| mut["Mutant #N"]
-    mut --> tests[Run test suite]
-    tests -->|"a test fails"| killed["KILLED — tests caught it"]
-    tests -->|"all tests pass"| survived["SURVIVED — coverage gap"]
-    survived --> fix["strengthen tests"] --> pit
+    code["Your code"] --> pit["PIT changes<br/>one thing"]
+    pit --> tests["Run the tests that<br/>cover that line"]
+    tests -->|"a test fails"| killed["KILLED<br/>the tests noticed"]
+    tests -->|"all tests pass"| survived["SURVIVED<br/>nobody noticed"]
+    survived --> fix["Add the<br/>missing test"]
+    fix --> pit
 ```
 
----
+| Result          | Meaning                                                                     |
+|-----------------|-----------------------------------------------------------------------------|
+| **KILLED**      | At least one test failed. The tests protect this piece of behaviour.        |
+| **SURVIVED**    | Every test still passed. The line runs, but nothing checks this part of it. |
+| **NO_COVERAGE** | No test runs the line at all.                                               |
 
-<a id="parent-pom-hierarchy"></a>
-## <span style="color:hsl(127,80%,58%)">2. 🔨 <a name="h-02-parent-pom-hierarchy"><img src="images/icons/heading/README/02-parent-pom-hierarchy.svg" height="36" align="middle" alt="Parent POM Hierarchy"></a></span>
+<a id="2-one-mutant-from-survived-to-killed"></a>
+## <span style="color:hsl(270,80%,58%)">2. 🔎 <a name="h-02-one-mutant-from-survived-to-killed"><img src="images/icons/heading/README/02-one-mutant-from-survived-to-killed.svg" height="36" align="middle" alt="One mutant, from survived to killed"></a></span>
 
+`FlatDiscount` takes a fixed amount off a price and never goes below zero:
+
+```java
+double discounted = originalPrice - discountAmount;
+return discounted < 0 ? 0 : discounted;
 ```
+
+Its tests looked complete. They covered a normal discount, a discount equal to the price, one larger
+than the price, and no discount at all. Every line was covered, yet PIT reported this for the
+`return` line:
+
+```text
+Substituted 0.0 with 1.0 → SURVIVED
+```
+
+PIT had turned `discounted < 0` into `discounted < 1`, and all tests still passed. To see why, ask
+which input makes the two versions behave differently:
+
+| Price | Discount | Correct code | Mutant (`< 1`) | In the tests? |
+|------:|---------:|-------------:|---------------:|---------------|
+|    50 |       10 |           40 |             40 | yes           |
+|    50 |       50 |            0 |              0 | yes           |
+|    50 |       60 |            0 |              0 | yes           |
+|    50 |     49.5 |      **0.5** |          **0** | **no**        |
+
+Only a final price between 0 and 1 tells them apart, and no test had one. A shop with that bug would
+give away everything that costs less than 1. The missing test is one more row in
+[`TestDiscountService`](src/test/java/com/org/service/TestDiscountService.java):
+
+```java
+"49.5, 50.0,  0.5",    // a price between 0 and 1 — kills INLINE_CONSTS (< 0 vs < 1)
+```
+
+Against the mutant, that row fails with `expected: <0.5> but was: <0.0>`. On the next run PIT reports:
+
+```text
+Substituted 0.0 with 1.0 → KILLED
+```
+
+This is the working method for every survivor: find an input for which the original and the mutant
+give different answers, then assert the correct one. If no such input exists, no test can help
+([section 5](#5-the-16-mutants-that-stay-alive)).
+
+<a id="21-a-test-can-also-pass-for-the-wrong-reason"></a>
+### <span style="color:hsl(47,80%,50%)">2.1 A test can also pass for the wrong reason</span>
+
+`DiscountStrategyFactory` had a survivor that points at a weak test, not a missing one. The mutant made
+the factory return a `PercentageDiscount` whatever type was asked for, and the test for the `FLAT` type
+did not notice. It took 10 off a price of 100, and 10% of 100 is also 10. With a price of 50 the two
+differ (40 against 45), so that is what the test uses now.
+
+Four more survivors were closed in the same way:
+
+| Mutant that survived                                                        | Test that kills it now                            |
+|-----------------------------------------------------------------------------|---------------------------------------------------|
+| `DiscountService`: price check `< 0` becomes `<= 0`                         | A price of exactly 0 is allowed                   |
+| `DiscountService`: price check `< 0` becomes `< 1`                          | The same test                                     |
+| `BankAccount.withdraw`: amount check `<= 0` becomes `<= 1`                  | Withdrawing 0.5 works                             |
+| `BankAccount.withdraw`: the available amount in the error message becomes 0 | The test now checks the message, not just the type |
+
+<a id="3-how-do-you-read-the-report"></a>
+## <span style="color:hsl(185,80%,58%)">3. 📊 <a name="h-03-how-do-you-read-the-report"><img src="images/icons/heading/README/03-how-do-you-read-the-report.svg" height="36" align="middle" alt="How do you read the report?"></a></span>
+
+After a run, open `target/pit-reports/index.html`. The first page is the summary:
+
+<p align="center">
+  <img src="image/pit-report-summary.png" alt="PIT report summary: 9 classes, line coverage 134/138 (97%), mutation coverage 308/324 (95%), test strength 308/317 (97%), broken down by package" width="620"/>
+</p>
+
+| Number                | How it is calculated                        | This project     |
+|-----------------------|---------------------------------------------|------------------|
+| **Line coverage**     | Lines run by tests ÷ all lines              | 134 of 138 (97%) |
+| **Mutation coverage** | Killed mutants ÷ all mutants                | 308 of 324 (95%) |
+| **Test strength**     | Killed mutants ÷ mutants that a test reaches | 308 of 317 (97%) |
+
+Test strength leaves out the 7 mutants on code that no test runs. Low mutation coverage with high test
+strength therefore means "write tests for the untested code". Low test strength means "the tests you
+have check too little".
+
+Click through to a class to see the mutants themselves. The number beside a line is how many mutants
+PIT made there, and the list below the code says what each one was and how it ended:
+
+<p align="center">
+  <img src="image/pit-report-class.png" alt="PIT class report for PercentageDiscount: covered lines in green with the number of mutants per line, and the list of mutants on line 8, all KILLED" width="620"/>
+</p>
+
+<a id="4-which-tests-kill-which-mutants"></a>
+## <span style="color:hsl(322,80%,58%)">4. 🧪 <a name="h-04-which-tests-kill-which-mutants"><img src="images/icons/heading/README/04-which-tests-kill-which-mutants.svg" height="36" align="middle" alt="Which tests kill which mutants?"></a></span>
+
+Each mutator asks for a certain kind of test. The examples are from this repo:
+
+| Mutator                 | What it changes                          | What kills it                                                    |
+|-------------------------|------------------------------------------|------------------------------------------------------------------|
+| `CONDITIONALS_BOUNDARY` | `> 0` becomes `>= 0`                     | A test exactly on the boundary: `isPositive(0)` is false         |
+| `NEGATE_CONDITIONALS`   | `==` becomes `!=`                        | A true case and a false case for every condition                 |
+| `MATH`                  | `a + b` becomes `a - b`                  | Checking the exact result                                        |
+| `INLINE_CONSTS`         | `n < 2` becomes `n < 3`                  | A value next to the constant: `isPrime(2)` is true               |
+| `PRIMITIVE_RETURNS`     | `return x` becomes `return 0`            | An expected result that is not 0                                 |
+| `TRUE_RETURNS`          | `return qtyOnHand == 0` becomes `return true` | `new StockService(1).isEmpty()` is false                    |
+| `FALSE_RETURNS`         | `return true` becomes `return false`     | `isPrime(2)` is true                                             |
+| `NULL_RETURNS`          | `build()` returns `null`                 | Using the built object afterwards                                |
+| `VOID_METHOD_CALLS`     | The call to `validateNonNegative` is removed | `assertThrows` for a negative quantity                       |
+
+`MATH` hides a small trap: `2 * 2` and `2 + 2` are both 4, and anything times or divided by 1 is
+unchanged. Pick test values for which the wrong operator gives a different answer.
+
+PIT groups its mutators. This project switches on `ALL`, to show as many kinds as possible. For real work
+the default group is a better start, because it makes fewer mutants to look through:
+
+| Group      | Mutants in this project | Killed    |
+|------------|------------------------:|----------:|
+| `DEFAULTS` |                     139 | 131 (94%) |
+| `STRONGER` |                     179 | 170 (95%) |
+| `ALL`      |                     324 | 308 (95%) |
+
+`ALL` includes `INCREMENTS` (`i++` becomes `i--`), but you will not see it in this report. The only
+increment in the code is the loop counter of `isPrime`, and PIT leaves the counters of `for` loops alone
+because changing them tends to cause endless loops.
+
+<a id="5-the-16-mutants-that-stay-alive"></a>
+## <span style="color:hsl(100,80%,58%)">5. 🧟 <a name="h-05-the-16-mutants-that-stay-alive"><img src="images/icons/heading/README/05-the-16-mutants-that-stay-alive.svg" height="36" align="middle" alt="The 16 mutants that stay alive"></a></span>
+
+**Nine are equivalent mutants.** The changed code behaves exactly like the original, so there is no
+input that could make a test fail:
+
+| Where                      | Mutant                                                   | Why nothing changes                                      |
+|----------------------------|----------------------------------------------------------|----------------------------------------------------------|
+| `max`, `min` (2)           | `a >= b` becomes `a > b`, `a <= b` becomes `a < b`       | For equal numbers it does not matter which one you return |
+| `clamp` (2)                | `<` becomes `<=`, `>` becomes `>=`                       | On the limit, the value and the limit are the same (if `min <= max`) |
+| `FlatDiscount.apply` (1)   | `discounted < 0` becomes `<= 0`                          | For exactly 0 both versions return 0                     |
+| `factorial` (2)            | The `n == 1` check is switched off                       | The method goes one step further: 1 × 0! is still 1      |
+| `BankAccount.Builder` (2)  | The `= 0.0` start value is removed                       | A `double` field starts at 0.0 anyway                    |
+
+One of them needs a condition. The first `clamp` mutant is equivalent only while `min` is not larger than
+`max`. For the impossible range in `clamp(5, 5, 3)` the original returns 3 and the mutant 5. The code never
+says what should happen there, so there is no correct answer a test could check.
+
+The last two rows show a useful side effect. An equivalent mutant sometimes points at code that does
+nothing, which you could delete.
+
+**Seven are never reached by a test** (`NO_COVERAGE`):
+
+- Six are in `AbstractService.validatePositive`, which nothing calls. It is left unused on purpose,
+  so that the report has an example of dead code.
+- One is in `DiscountStrategyFactory`. The compiler adds a branch to the `switch` over an enum for values that did
+  not exist when the code was compiled. No test can get there.
+
+So 100% is not the target. The target is to be able to explain every mutant that is left.
+
+<a id="6-how-do-you-run-it"></a>
+## <span style="color:hsl(237,80%,58%)">6. 🚀 <a name="h-06-how-do-you-run-it"><img src="images/icons/heading/README/06-how-do-you-run-it.svg" height="36" align="middle" alt="How do you run it?"></a></span>
+
+You need JDK 27 and Maven 3.9 or newer. The parent POMs are not on Maven Central, so install
+[learning-bom](https://github.com/himnay/learning-bom) and [super-pom](https://github.com/himnay/super-pom)
+first: run `mvn -N install` in a checkout of each, in that order.
+[`ci.yml`](.github/workflows/ci.yml) does the same.
+
+| Goal                               | Command                                                        |
+|------------------------------------|----------------------------------------------------------------|
+| Tests, then PIT                    | `mvn test`                                                     |
+| Tests only                         | `mvn test -DskipPitest`                                        |
+| PIT only                           | `mvn test-compile org.pitest:pitest-maven:mutationCoverage`    |
+| Tests and PIT with fewer mutators  | `mvn test -Dmutators=DEFAULTS`                                 |
+
+A full run takes about 20 seconds. The report is always written to `target/pit-reports/index.html`, and
+each run replaces the one before it.
+
+<a id="7-what-is-in-the-project"></a>
+## <span style="color:hsl(15,80%,58%)">7. 🏗️ <a name="h-07-what-is-in-the-project"><img src="images/icons/heading/README/07-what-is-in-the-project.svg" height="36" align="middle" alt="What is in the project?"></a></span>
+
+```text
+src/
+├── main/java/com/org/service/
+│   ├── CalculatorService.java            arithmetic, isPositive, clamp, factorial, isPrime
+│   ├── StockService.java                 stock counter: add, deduct, hasEnough
+│   ├── BankAccount.java                  deposit, withdraw, transfer, interest (Builder)
+│   ├── DiscountService.java              applies the chosen discount (Strategy context)
+│   ├── AbstractService.java              input checks shared by StockService and DiscountService
+│   └── discount/
+│       ├── DiscountStrategy.java         the interface (Strategy)
+│       ├── PercentageDiscount.java       a percentage off
+│       ├── FlatDiscount.java             a fixed amount off, never below 0
+│       ├── NoDiscount.java               leaves the price as it is (Null Object)
+│       └── DiscountStrategyFactory.java  picks the strategy for a type
+└── test/java/com/org/service/            one test class per service
+```
+
+The classes use a few well-known design patterns, so the tests have something more realistic to work on than
+arithmetic:
+
+| Pattern        | Where                                | Why                                                                 |
+|----------------|--------------------------------------|---------------------------------------------------------------------|
+| Strategy       | `DiscountStrategy` and its three implementations | `DiscountService` can change the discount at run time   |
+| Static factory | `DiscountStrategyFactory.create`     | One place decides which class belongs to a type                     |
+| Null Object    | `NoDiscount`                         | "No discount" is an ordinary strategy, so no null checks            |
+| Builder        | `BankAccount.Builder`                | Optional fields are named, and `build()` insists on an account id   |
+
+The tests use these JUnit features:
+
+| Feature                                                                              | Used for                                                  |
+|--------------------------------------------------------------------------------------|-----------------------------------------------------------|
+| [`@Nested`][Nested], [`@DisplayName`][DisplayName]                                   | Grouping tests by behaviour and describing them in words  |
+| [`@ParameterizedTest`][ParameterizedTest] with [`@CsvSource`][CsvSource]             | Many input and result rows for one test, good for boundaries |
+| [`@ParameterizedTest`][ParameterizedTest] with [`@ValueSource`][ValueSource]         | One test for several single inputs                        |
+| [`@BeforeEach`][BeforeEach]                                                          | A fresh object for every test                             |
+| `assertThrows`, `assertAll`                                                          | Rejected input; several checks reported together          |
+
+<a id="8-how-is-the-build-set-up"></a>
+## <span style="color:hsl(152,80%,58%)">8. 🔨 <a name="h-08-how-is-the-build-set-up"><img src="images/icons/heading/README/08-how-is-the-build-set-up.svg" height="36" align="middle" alt="How is the build set up?"></a></span>
+
+The project inherits its Java version and plugin settings through two parents:
+
+```text
 org.springframework.boot:spring-boot-starter-parent:4.1.2
-  └── com.org.llm:super-pom:1.2.0
+  └── com.org.llm:super-pom:1.2.2            (imports learning-bom for library versions)
         └── com.org.test:mutation-testing:1.0-SNAPSHOT
 ```
 
-The super-pom supplies:
+| Component            | Version (as of 2026) | Comes from                                |
+|----------------------|----------------------|-------------------------------------------|
+| Java                 | 27                   | super-pom, which also refuses an older JDK |
+| JUnit (Jupiter)      | 6.0.3                | Spring Boot 4.1.2                         |
+| pitest-maven         | 1.30.2               | super-pom `pitest-maven.version`          |
+| pitest-junit5-plugin | 1.2.3                | super-pom `pitest-junit5-plugin.version`  |
 
-<ul>
+Three things in [`pom.xml`](pom.xml) are worth knowing:
 
-- `java.version` **27** → `maven.compiler.release` 27 (not overridden here), plus an enforcer
-  rule that the build runs on JDK 27+
-- `maven-surefire-plugin` (3.x with JUnit Platform auto-detection)
-- `spring-boot-maven-plugin` — **skipped** (no application class)
-- `git-commit-id-maven-plugin` — **skipped** (not needed for a test module)
-- `jacoco-maven-plugin` in `<pluginManagement>` (opt-in) — not activated here. The pinned 0.8.15
-  instruments this project's Java 27 classes (major version 71) fine (0.8.13 could not even read
-  Java 25's major version 69). To enable it, declare the plugin and write surefire's argLine as
-  `@{argLine} --add-opens java.base/java.lang=ALL-UNNAMED`: the super-pom's plain `--add-opens`
-  argLine otherwise replaces the JaCoCo agent, and the report is skipped for lack of `jacoco.exec`
-- `pitest-maven.version` / `pitest-junit5-plugin.version` — 1.30.0 / 1.2.3, the latest releases
-  (checked Sep 2026). This pom pins both through those properties; the super-pom itself only wires
-  PIT inside its opt-in `mutation-test` profile. PIT had the same class-file problem: 1.19.1 failed
-  with "Unsupported class file major version 69"; 1.30.0 mutates Java 27 bytecode
+- **PIT runs in the `test` phase of every build.** The super-pom offers PIT too, but only in its optional
+  `mutation-test` profile. This project is about PIT, so it declares the plugin itself.
+- **PIT needs `pitest-junit5-plugin`** to find JUnit Jupiter tests. The name says 5, but it works with
+  JUnit 6.
+- **The Spring Boot and git-commit-id plugins are skipped.** They come with the super-pom, and
+  there is no application here to package.
 
-</ul>
+PIT reads and changes bytecode, so it has to know the class file format of your Java version. If it does
+not, it stops with an error such as `Unsupported class file major version 69`. That is what PIT 1.19.1
+did with Java 25 classes. The cure is a newer PIT.
 
----
+**If you also want JaCoCo coverage**, declare `jacoco-maven-plugin` in the POM (the super-pom manages the version, 0.8.16) and
+give surefire this `argLine`:
 
-<a id="project-structure"></a>
-## <span style="color:hsl(264,80%,58%)">3. 🏗️ <a name="h-03-project-structure"><img src="images/icons/heading/README/03-project-structure.svg" height="36" align="middle" alt="Project Structure"></a></span>
-
-```
-src/
-├── main/java/com/org/service/
-│   ├── AbstractService.java              GoF: Template Method — shared validation guards
-│   ├── CalculatorService.java            arithmetic, predicates, clamp, factorial, isPrime
-│   ├── StockService.java                 inventory add/deduct (extends AbstractService)
-│   ├── DiscountService.java              GoF: Strategy context
-│   ├── BankAccount.java                  GoF: Builder — deposit/withdraw/transfer/interest
-│   └── discount/
-│       ├── DiscountStrategy.java         GoF: Strategy interface (@FunctionalInterface)
-│       ├── PercentageDiscount.java       percentage-off implementation
-│       ├── FlatDiscount.java             flat-amount implementation (floors at 0)
-│       ├── NoDiscount.java               GoF: Null Object — no-op implementation
-│       └── DiscountStrategyFactory.java  GoF: Factory Method — creates strategies by type
-└── test/java/com/org/service/
-    ├── TestCalculatorService.java
-    ├── TestStockService.java
-    ├── TestDiscountService.java
-    └── TestBankAccount.java
+```xml
+<argLine>@{argLine} --add-opens java.base/java.lang=ALL-UNNAMED</argLine>
 ```
 
----
+JaCoCo passes its agent to the tests through the `argLine` property, and `@{argLine}` puts it in. The
+super-pom sets an `argLine` without that placeholder, so the agent would never start and there would be
+no coverage report.
 
-<a id="design-patterns-gof"></a>
-## <span style="color:hsl(42,80%,58%)">4. 🏗️ <a name="h-04-design-patterns-gof"><img src="images/icons/heading/README/04-design-patterns-gof.svg" height="36" align="middle" alt="Design Patterns (GoF)"></a></span>
+<a id="9-references"></a>
+## <span style="color:hsl(290,80%,58%)">9. 📚 <a name="h-09-references"><img src="images/icons/heading/README/09-references.svg" height="36" align="middle" alt="References"></a></span>
 
-| Pattern         | Where applied                                         | Why                                                    |
-|-----------------|-------------------------------------------------------|--------------------------------------------------------|
-| Template Method | `AbstractService` ← `StockService`, `DiscountService` | Reuse guard-clause logic without duplication           |
-| Strategy        | `DiscountStrategy` + implementations                  | Swap discount algorithms at runtime                    |
-| Factory Method  | `DiscountStrategyFactory.create(Type, double)`        | Single creation point; avoids `new` scattered in tests |
-| Null Object     | `NoDiscount`                                          | Eliminates null checks in `DiscountService`            |
-| Builder         | `BankAccount.Builder`                                 | Readable construction with multiple optional fields    |
-
----
-
-<a id="tech-stack"></a>
-## <span style="color:hsl(179,80%,58%)">5. 🧰 <a name="h-05-tech-stack"><img src="images/icons/heading/README/05-tech-stack.svg" height="36" align="middle" alt="Tech Stack"></a></span>
-
-| Component               | Version | Source                                                       |
-|-------------------------|---------|--------------------------------------------------------------|
-| Java                    | 27      | super-pom 1.2.0 `java.version`                               |
-| JUnit Jupiter (JUnit 6) | 6.0.3   | managed by Spring Boot 4.1.2 (via super-pom)                 |
-| PITest (pitest-maven)   | 1.30.0  | super-pom `pitest-maven.version` (as of Sep 2026)            |
-| pitest-junit5-plugin    | 1.2.3   | super-pom `pitest-junit5-plugin.version`; works with JUnit 6 |
-| maven-surefire-plugin   | 3.x     | inherited (super-pom → spring-boot-starter-parent)           |
-| maven-compiler-plugin   | 3.x     | inherited (super-pom → spring-boot-starter-parent)           |
-
----
-
-<a id="junit-jupiter-features-used"></a>
-## <span style="color:hsl(317,80%,58%)">6. 🧪 <a name="h-06-junit-jupiter-features-used"><img src="images/icons/heading/README/06-junit-jupiter-features-used.svg" height="36" align="middle" alt="JUnit Jupiter Features Used"></a></span>
-
-| Feature                                   | Where                                      |
-|-------------------------------------------|--------------------------------------------|
-| [`@Nested`][Nested]                       | All test classes — groups by behaviour     |
-| [`@ParameterizedTest`][ParameterizedTest] | All test classes                           |
-| [`@CsvSource`][CsvSource]                 | Multi-argument boundary cases              |
-| [`@ValueSource`][ValueSource]             | Single-argument predicate cases            |
-| [`@DisplayName`][DisplayName]             | Every class and method                     |
-| [`@BeforeEach`][BeforeEach]               | `TestCalculatorService`, `TestBankAccount` |
-| `assertAll`                               | Multi-field state verification             |
-| `assertThrows` + message                  | Every guard clause                         |
-
----
-
-<a id="pitest-mutation-coverage--what-each-test-kills"></a>
-## <span style="color:hsl(94,80%,58%)">7. 🧬 <a name="h-07-pitest-mutation-coverage-what-each-test-kills"><img src="images/icons/heading/README/07-pitest-mutation-coverage-what-each-test-kills.svg" height="36" align="middle" alt="PITest Mutation Coverage — What Each Test Kills"></a></span>
-
-What `mvn verify` leaves in `target/pit-reports/` for this project — the summary, and one class
-opened up: every covered line carries its mutant count, and each mutant says how it was killed:
-
-<p align="center">
-  <img src="image/pit-report-summary.png" alt="PIT report summary: 9 classes, 97% line coverage, 93% mutation coverage (295 of 317), 95% test strength, broken down by package" width="620"/>
-</p>
-
-<p align="center">
-  <img src="image/pit-report-class.png" alt="PIT class report for PercentageDiscount: covered lines in green with per-line mutant counts, and the list of mutants on line 8, all KILLED" width="620"/>
-</p>
-
-<p align="center"><sub>Screenshots of this repository's own PIT 1.30.0 report.</sub></p>
-
-| Mutator                 | Example                    | Killed by                                                      |
-|-------------------------|----------------------------|----------------------------------------------------------------|
-| `CONDITIONALS_BOUNDARY` | `> 0` → `>= 0`             | `isPositive(0)` asserts false; `hasEnough(10,10)` asserts true |
-| `NEGATE_CONDITIONALS`   | `isEmpty` → `!isEmpty`     | Separate true/false test cases for every predicate             |
-| `MATH`                  | `a + b` → `a - b`          | Exact value assertions on every arithmetic result              |
-| `PRIMITIVE_RETURNS`     | `return x` → `return 0`    | `assertEquals(expected, actual)` everywhere                    |
-| `VOID_METHOD_CALLS`     | skip `validateNonNegative` | State-unchanged assertions after rejected inputs               |
-| `INLINE_CONSTS`         | `n < 2` → `n < 3`          | `isPrime(2)` asserts true                                      |
-| `NULL_RETURNS`          | `build()` → `return null`  | Builder test reads fields after `build()`                      |
-| `FALSE_RETURNS`         | `canWithdraw` → false      | Exact-equal boundary cases assert true                         |
-| `TRUE_RETURNS`          | `isEmpty` → true           | `new StockService(1).isEmpty()` asserts false                  |
-
-`<mutator>ALL</mutator>` also switches on `INCREMENTS`, but it generates nothing here: the only
-increment is `isPrime`'s loop counter (`i += 2`), and PIT drops mutants on loop counters because
-they tend to loop forever.
-
-The 22 mutants that are not killed fall into three groups:
-
-<ul>
-
-- **Equivalent mutants** — the change doesn't alter behaviour, so no test can kill them:
-  `max`'s `a >= b` → `a > b` and the same in `min` (equal inputs return the same value either way),
-  `clamp`'s boundaries,
-  `factorial`'s `n == 1` shortcut (1 × 0! is still 1), and `BankAccount.Builder`'s `= 0.0`
-  initialisers (the field default is already 0.0)
-- **No coverage** — `AbstractService.validatePositive` is never called, so PIT flags its 6 mutants
-  as dead code
-- **Real gaps** you could close — e.g. `FlatDiscount`'s `discounted < 0` → `< 1` survives because
-  no test lands a discounted price between 0 and 1
-
-</ul>
-
----
-
-<a id="running-tests"></a>
-## <span style="color:hsl(232,80%,58%)">8. 🧪 <a name="h-08-running-tests"><img src="images/icons/heading/README/08-running-tests.svg" height="36" align="middle" alt="Running Tests"></a></span>
-
-```bash
-mvn test                  # the 177 unit tests, then PIT (it is bound to the test phase)
-mvn test -DskipPitest     # the unit tests only
-```
-
-<a id="running-mutation-coverage-only"></a>
-## <span style="color:hsl(9,80%,58%)">9. 🧬 <a name="h-09-running-mutation-coverage-only"><img src="images/icons/heading/README/09-running-mutation-coverage-only.svg" height="36" align="middle" alt="Running Mutation Coverage Only"></a></span>
-
-```bash
-mvn test-compile org.pitest:pitest-maven:mutationCoverage
-```
-
-PIT needs compiled classes, hence `test-compile` first; the goal picks up the `<configuration>`
-from the pom. HTML report: `target/pit-reports/index.html` (1.30.0 doesn't timestamp report
-folders unless `timestampedReports` is set).
-
----
-
-<a id="references"></a>
-## <span style="color:hsl(147,80%,58%)">10. 📚 <a name="h-10-references"><img src="images/icons/heading/README/10-references.svg" height="36" align="middle" alt="References"></a></span>
-
-<ul>
-
-- [PITest official site](https://pitest.org)
-- [PITest mutator documentation](https://pitest.org/quickstart/mutators/)
+- [PIT](https://pitest.org), and its [list of mutators](https://pitest.org/quickstart/mutators/)
 - [pitest-junit5-plugin](https://github.com/pitest/pitest-junit5-plugin)
 - [JUnit User Guide (6.0.3)](https://docs.junit.org/6.0.3/overview.html)
 
-</ul>
-
-<!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
+<!-- JUnit classes mentioned above, linked to their source at the version this project builds with. -->
 
 [BeforeEach]: https://github.com/junit-team/junit-framework/blob/r6.0.3/junit-jupiter-api/src/main/java/org/junit/jupiter/api/BeforeEach.java
 [CsvSource]: https://github.com/junit-team/junit-framework/blob/r6.0.3/junit-jupiter-params/src/main/java/org/junit/jupiter/params/provider/CsvSource.java

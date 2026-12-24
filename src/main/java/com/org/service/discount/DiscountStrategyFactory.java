@@ -1,11 +1,10 @@
 package com.org.service.discount;
 
-// GoF: Factory Method — centralises creation of DiscountStrategy implementations.
+/** Static factory: the one place that maps a discount type to its strategy. */
 public class DiscountStrategyFactory {
 
     public enum Type { PERCENTAGE, FLAT, NONE }
 
-    /** Creates. */
     public static DiscountStrategy create(Type type, double value) {
         return switch (type) {
             case PERCENTAGE -> new PercentageDiscount(value);

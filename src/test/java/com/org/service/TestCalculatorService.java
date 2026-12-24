@@ -130,7 +130,8 @@ class TestCalculatorService {
     }
 
     // -------------------------------------------------------------------------
-    // min / max / clamp — boundary tests kill CONDITIONALS_BOUNDARY mutants
+    // min / max / clamp — their CONDITIONALS_BOUNDARY mutants survive: for equal values both
+    // branches return the same number, so the mutants are equivalent (for clamp: while min <= max)
     // -------------------------------------------------------------------------
 
     @Nested
@@ -179,7 +180,7 @@ class TestCalculatorService {
 
     // -------------------------------------------------------------------------
     // factorial — exact values kill MATH and PRIMITIVE_RETURNS mutants;
-    // 20 (largest that fits a long) vs 21 kills the overflow guard's boundary mutant
+    // 20 (the largest that fits a long) kills the overflow guard's boundary mutant (> vs >=)
     // -------------------------------------------------------------------------
 
     @Nested
@@ -203,7 +204,7 @@ class TestCalculatorService {
 
         @ValueSource(ints = {21, 25, Integer.MAX_VALUE})
         @ParameterizedTest(name = "{0}! overflows a long")
-        @DisplayName("throws instead of silently overflowing above 20! — kills boundary mutant (> vs >=)")
+        @DisplayName("throws instead of silently overflowing above 20!")
         void overflowThrows(int n) {
             ArithmeticException ex = assertThrows(ArithmeticException.class, () -> calculator.factorial(n));
             assertTrue(ex.getMessage().contains("overflows"));

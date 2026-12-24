@@ -1,6 +1,5 @@
 package com.org.service;
 
-// GoF: Template Method — inherits validation guards from AbstractService.
 public class StockService extends AbstractService {
 
     private int qtyOnHand;
@@ -22,7 +21,6 @@ public class StockService extends AbstractService {
         return qtyOnHand;
     }
 
-    /** Returns the deduct. */
     public int deduct(int qty) {
         validateNonNegative(qty, "Quantity");
         int newQty = qtyOnHand - qty;
@@ -43,7 +41,6 @@ public class StockService extends AbstractService {
     }
 
     // Boundary: >= means exactly-equal quantity is sufficient
-    /** Returns whether enough. */
     public boolean hasEnough(int qty) {
         validateNonNegative(qty, "Quantity");
         return qtyOnHand >= qty;

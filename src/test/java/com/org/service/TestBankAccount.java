@@ -48,7 +48,7 @@ class TestBankAccount {
         }
 
         @Test
-        @DisplayName("blank accountId throws — kills NULL_RETURNS mutant")
+        @DisplayName("blank accountId throws")
         void blankIdThrows() {
             assertThrows(IllegalStateException.class,
                 () -> BankAccount.builder().accountId("  ").build());
@@ -100,7 +100,7 @@ class TestBankAccount {
         }
 
         @Test
-        @DisplayName("zero deposit throws — kills CONDITIONALS_BOUNDARY mutant (> vs >=)")
+        @DisplayName("zero deposit throws — kills CONDITIONALS_BOUNDARY mutant (<= vs <)")
         void zeroDepositThrows() {
             assertThrows(IllegalArgumentException.class, () -> account.deposit(0));
             assertEquals(100.0, account.getBalance(), 0.001);  // state unchanged
@@ -148,11 +148,20 @@ class TestBankAccount {
         }
 
         @Test
-        @DisplayName("withdraw one over available balance throws — state unchanged")
+        @DisplayName("withdraw less than 1 — kills the INLINE_CONSTS mutant that turns the limit 0 into 1")
+        void withdrawLessThanOne() {
+            BankAccount acc = BankAccount.builder().accountId("W-6").initialBalance(100.0).build();
+            acc.withdraw(0.5);
+            assertEquals(99.5, acc.getBalance(), 0.001);
+        }
+
+        @Test
+        @DisplayName("withdraw just over the available balance throws and names both amounts — state unchanged")
         void withdrawExceedsAvailableThrows() {
             BankAccount acc = BankAccount.builder()
                 .accountId("W-4").initialBalance(100.0).overdraftLimit(50.0).build();
-            assertThrows(IllegalStateException.class, () -> acc.withdraw(150.01));
+            IllegalStateException ex = assertThrows(IllegalStateException.class, () -> acc.withdraw(150.01));
+            assertEquals("Insufficient funds. Available: 150.0, Requested: 150.01", ex.getMessage());
             assertEquals(100.0, acc.getBalance(), 0.001);
         }
 
@@ -176,7 +185,7 @@ class TestBankAccount {
         @DisplayName("Determines withdrawal eligibility against balance plus overdraft limit, across boundary cases")
         @CsvSource({
             "100.0,  0.0, 100.0, true",     // exactly equal — kills >= vs > mutant
-            "100.0,  0.0, 100.1, false",    // one cent over
+            "100.0,  0.0, 100.1, false",    // just over
             "100.0, 50.0, 150.0, true",     // exactly uses overdraft
             "100.0, 50.0, 150.1, false",    // exceeds combined limit
             "  0.0,  0.0,   0.1, false"     // empty account
@@ -246,7 +255,7 @@ class TestBankAccount {
         @CsvSource({
             "1000.0,  5.0,  50.0, 1050.0",
             "1000.0, 10.0, 100.0, 1100.0",
-            "1000.0,  0.0,   0.0, 1000.0",   // zero rate — kills MATH mutant
+            "1000.0,  0.0,   0.0, 1000.0",   // zero rate: no interest
             " 500.0,  2.0,  10.0,  510.0"
         })
         void applyInterest(double balance, double rate, double expectedInterest, double expectedBalance) {

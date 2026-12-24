@@ -26,7 +26,7 @@ class TestDiscountService {
         @ParameterizedTest(name = "{0}% off £{1} = £{2}")
         @DisplayName("Applies a percentage discount to compute the correct final price")
         @CsvSource({
-            "0,   100.0, 100.0",    // 0% — kills MATH mutant (100 * 1 - 0/100)
+            "0,   100.0, 100.0",    // 0% = price unchanged
             "10,  100.0,  90.0",
             "25,  200.0, 150.0",
             "50,  80.0,   40.0",
@@ -79,6 +79,7 @@ class TestDiscountService {
             "10.0, 50.0, 40.0",
             "50.0, 50.0,  0.0",    // exactly equal — boundary
             "60.0, 50.0,  0.0",    // discount exceeds price — floor at 0
+            "49.5, 50.0,  0.5",    // a price between 0 and 1 — kills INLINE_CONSTS (< 0 vs < 1)
             "0.0,  50.0, 50.0"     // no discount
         })
         void finalPrice(double discountAmt, double price, double expected) {
@@ -180,7 +181,7 @@ class TestDiscountService {
     }
 
     // -------------------------------------------------------------------------
-    // DiscountStrategyFactory (Factory Method)
+    // DiscountStrategyFactory (static factory)
     // -------------------------------------------------------------------------
 
     @Nested
@@ -196,17 +197,17 @@ class TestDiscountService {
         }
 
         @Test
-        @DisplayName("FLAT type produces FlatDiscount")
+        @DisplayName("FLAT type produces FlatDiscount — 10 off 50 is 40, where 10% off would be 45")
         void createsFlatDiscount() {
             var strategy = DiscountStrategyFactory.create(DiscountStrategyFactory.Type.FLAT, 10);
             DiscountService svc = new DiscountService(strategy);
-            assertEquals(90.0, svc.calculateFinalPrice(100.0), 0.001);
+            assertEquals(40.0, svc.calculateFinalPrice(50.0), 0.001);
         }
 
         @Test
-        @DisplayName("NONE type produces NoDiscount")
+        @DisplayName("NONE type produces NoDiscount and ignores the value")
         void createsNoDiscount() {
-            var strategy = DiscountStrategyFactory.create(DiscountStrategyFactory.Type.NONE, 0);
+            var strategy = DiscountStrategyFactory.create(DiscountStrategyFactory.Type.NONE, 10);
             DiscountService svc = new DiscountService(strategy);
             assertEquals(100.0, svc.calculateFinalPrice(100.0), 0.001);
         }
@@ -220,6 +221,13 @@ class TestDiscountService {
     @DisplayName("null strategy in constructor throws")
     void nullStrategyInConstructorThrows() {
         assertThrows(IllegalArgumentException.class, () -> new DiscountService(null));
+    }
+
+    @Test
+    @DisplayName("a price of zero is allowed — kills CONDITIONALS_BOUNDARY mutant (< vs <=)")
+    void zeroPriceIsAllowed() {
+        DiscountService svc = new DiscountService(new NoDiscount());
+        assertEquals(0.0, svc.calculateFinalPrice(0), 0.001);
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.org.service;
 
-// GoF: Template Method — defines guard clauses reused across all concrete services.
+/** Input checks shared by the services. */
 public abstract class AbstractService {
 
     protected void validateNonNegative(int value, String field) {
@@ -9,6 +9,7 @@ public abstract class AbstractService {
         }
     }
 
+    // Deliberately unused: it shows what PIT reports for code no test reaches (NO_COVERAGE).
     protected void validatePositive(double value, String field) {
         if (value <= 0) {
             throw new IllegalArgumentException(field + " must be positive, got: " + value);

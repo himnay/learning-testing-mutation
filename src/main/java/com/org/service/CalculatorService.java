@@ -5,22 +5,18 @@ public class CalculatorService {
     /** Largest n whose factorial fits in a long: 20! = 2432902008176640000. */
     static final int MAX_LONG_FACTORIAL = 20;
 
-    /** Adds. */
     public int add(int a, int b) {
         return a + b;
     }
 
-    /** Returns the subtract. */
     public int subtract(int a, int b) {
         return a - b;
     }
 
-    /** Returns the multiply. */
     public int multiply(int a, int b) {
         return a * b;
     }
 
-    /** Returns the divide. */
     public double divide(double numerator, double denominator) {
         if (denominator == 0) {
             throw new ArithmeticException("Division by zero is not allowed");
@@ -28,7 +24,7 @@ public class CalculatorService {
         return numerator / denominator;
     }
 
-    // Boundary: 0 is NOT positive — critical for killing CONDITIONALS_BOUNDARY mutant
+    // Boundary: 0 is NOT positive. Only a test with 0 kills the CONDITIONALS_BOUNDARY mutant (> to >=).
     public boolean isPositive(int number) {
         return number > 0;
     }
@@ -37,18 +33,16 @@ public class CalculatorService {
         return number % 2 == 0;
     }
 
-    /** Returns the max. */
     public int max(int a, int b) {
         return a >= b ? a : b;
     }
 
-    /** Returns the min. */
     public int min(int a, int b) {
         return a <= b ? a : b;
     }
 
-    // Clamps value to [min, max] — exercises two CONDITIONALS_BOUNDARY mutants
-    /** Returns the clamp. */
+    // Limits value to [min, max]. The boundary mutants of both ifs (< to <=, > to >=) are equivalent:
+    // when value equals a limit, returning the limit or the value is the same. This assumes min <= max.
     public int clamp(int value, int min, int max) {
         if (value < min) return min;
         if (value > max) return max;
@@ -86,7 +80,6 @@ public class CalculatorService {
         return true;
     }
 
-    /** Returns the percentage. */
     public double percentage(double part, double total) {
         if (total == 0) {
             throw new ArithmeticException("Total must not be zero");

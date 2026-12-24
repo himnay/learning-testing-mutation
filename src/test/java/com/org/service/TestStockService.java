@@ -20,7 +20,7 @@ class TestStockService {
     class Constructor {
 
         @Test
-        @DisplayName("accepts zero initial quantity")
+        @DisplayName("accepts zero initial quantity — kills CONDITIONALS_BOUNDARY mutant (< vs <=)")
         void acceptsZero() {
             StockService s = new StockService(0);
             assertAll(
@@ -40,14 +40,14 @@ class TestStockService {
         }
 
         @Test
-        @DisplayName("throws for negative initial quantity — kills CONDITIONALS_BOUNDARY mutant")
+        @DisplayName("throws for negative initial quantity")
         void rejectsNegative() {
             assertThrows(IllegalArgumentException.class, () -> new StockService(-1));
         }
     }
 
     // -------------------------------------------------------------------------
-    // add — verifies both return value AND persisted state (kills VOID_METHOD_CALLS mutants)
+    // add — verifies both the return value AND the stored state
     // -------------------------------------------------------------------------
 
     @Nested
@@ -70,8 +70,8 @@ class TestStockService {
         @DisplayName("rejects negative qty — state must not change")
         void rejectsNegativeQty() {
             StockService s = new StockService(100);
-            assertThrows(IllegalArgumentException.class, () -> s.add(-1));
-            assertEquals(100, s.getQuantityOnHand());   // kills VOID_METHOD_CALLS mutant on validateNonNegative
+            assertThrows(IllegalArgumentException.class, () -> s.add(-1));   // kills the VOID_METHOD_CALLS mutant (check removed)
+            assertEquals(100, s.getQuantityOnHand());
         }
 
         @Test
