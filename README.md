@@ -42,15 +42,7 @@ and see whether a test fails.
 2. It runs the tests that cover the changed line.
 3. It records the result, throws the mutant away and makes the next one.
 
-```mermaid
-flowchart LR
-    code["Your code"] --> pit["PIT changes<br/>one thing"]
-    pit --> tests["Run the tests that<br/>cover that line"]
-    tests -->|"a test fails"| killed["KILLED<br/>the tests noticed"]
-    tests -->|"all tests pass"| survived["SURVIVED<br/>nobody noticed"]
-    survived --> fix["Add the<br/>missing test"]
-    fix --> pit
-```
+<img src="images/diagrams/readme-01-what-is-mutation-testing.jpg" width="1000" alt="What is mutation testing?">
 
 | Result          | Meaning                                                                     |
 |-----------------|-----------------------------------------------------------------------------|
