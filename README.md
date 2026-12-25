@@ -42,7 +42,7 @@ and see whether a test fails.
 2. It runs the tests that cover the changed line.
 3. It records the result, throws the mutant away and makes the next one.
 
-<img src="images/diagrams/readme-01-what-is-mutation-testing.jpg" width="1000" alt="What is mutation testing?">
+<img src="images/diagrams/readme-01-what-is-mutation-testing.jpg" width="610" alt="What is mutation testing?">
 
 | Result          | Meaning                                                                     |
 |-----------------|-----------------------------------------------------------------------------|

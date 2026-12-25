@@ -1,8 +1,8 @@
-flowchart LR
-    code["Your code"] --> pit["PIT changes<br/>one thing"]
-    pit --> tests["Run the tests that<br/>cover that line"]
-    tests -->|"a test fails"| killed["KILLED<br/>the tests noticed"]
-    tests -->|"all tests pass"| survived["SURVIVED<br/>nobody noticed"]
-    survived --> fix["Add the<br/>missing test"]
-    fix --> pit
-    pit -->|"no test runs<br/>that line"| nocov["NO_COVERAGE"] --> fix
+flowchart TD
+    code["Your code"] -->|"1"| pit["PIT changes<br/>one thing"]
+    pit -->|"2"| tests["Run the tests that<br/>cover that line"]
+    tests -->|"3. a test fails"| killed["KILLED<br/>the tests noticed"]
+    tests -->|"3. all tests pass"| survived["SURVIVED<br/>nobody noticed"]
+    survived -->|"4"| fix["Add the<br/>missing test"]
+    fix -->|"5"| pit
+    pit -->|"2. no test runs<br/>that line"| nocov["NO_COVERAGE"] -->|"4"| fix
