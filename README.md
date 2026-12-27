@@ -44,11 +44,18 @@ and see whether a test fails.
 
 <img src="images/diagrams/readme-01-what-is-mutation-testing.jpg" width="610" alt="What is mutation testing?">
 
+<img src="images/tables/README/what-is-mutation-testing.webp" width="700" alt="Table: What is mutation testing? (KILLED, SURVIVED, NO_COVERAGE)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What is mutation testing? -->
 | Result          | Meaning                                                                     |
 |-----------------|-----------------------------------------------------------------------------|
 | **KILLED**      | At least one test failed. The tests protect this piece of behaviour.        |
 | **SURVIVED**    | Every test still passed. The line runs, but nothing checks this part of it. |
 | **NO_COVERAGE** | No test runs the line at all.                                               |
+
+</details>
 
 <a id="2-one-mutant-from-survived-to-killed"></a>
 ## <span style="color:hsl(270,80%,58%)">2. 🔎 <a name="h-02-one-mutant-from-survived-to-killed"><img src="images/icons/heading/README/02-one-mutant-from-survived-to-killed.svg" height="36" align="middle" alt="One mutant, from survived to killed"></a></span>
@@ -71,12 +78,19 @@ Substituted 0.0 with 1.0 → SURVIVED
 PIT had turned `discounted < 0` into `discounted < 1`, and all tests still passed. To see why, ask
 which input makes the two versions behave differently:
 
+<img src="images/tables/README/one-mutant-from-survived-to-killed.webp" width="860" alt="Table: One mutant, from survived to killed (50, 50, 50, 50)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: One mutant, from survived to killed -->
 | Price | Discount | Correct code | Mutant (`< 1`) | In the tests? |
 |------:|---------:|-------------:|---------------:|---------------|
 |    50 |       10 |           40 |             40 | yes           |
 |    50 |       50 |            0 |              0 | yes           |
 |    50 |       60 |            0 |              0 | yes           |
 |    50 |     49.5 |      **0.5** |          **0** | **no**        |
+
+</details>
 
 Only a final price between 0 and 1 tells them apart, and no test had one. A shop with that bug would
 give away everything that costs less than 1. The missing test is one more row in
@@ -106,12 +120,19 @@ differ (40 against 45), so that is what the test uses now.
 
 Four more survivors were closed in the same way:
 
+<img src="images/tables/README/four-more-survivors-were-closed-in-the-same-way.webp" width="700" alt="Table: Four more survivors were closed in the same way (DiscountService: price check &lt; 0 becomes &lt;= 0, DiscountService: price check &lt; 0 becomes &lt; 1, BankAccount.withdraw: amount check &lt;= 0 becomes &lt;= 1, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Four more survivors were closed in the same way -->
 | Mutant that survived                                                        | Test that kills it now                            |
 |-----------------------------------------------------------------------------|---------------------------------------------------|
 | `DiscountService`: price check `< 0` becomes `<= 0`                         | A price of exactly 0 is allowed                   |
 | `DiscountService`: price check `< 0` becomes `< 1`                          | The same test                                     |
 | `BankAccount.withdraw`: amount check `<= 0` becomes `<= 1`                  | Withdrawing 0.5 works                             |
 | `BankAccount.withdraw`: the available amount in the error message becomes 0 | The test now checks the message, not just the type |
+
+</details>
 
 <a id="3-how-do-you-read-the-report"></a>
 ## <span style="color:hsl(185,80%,58%)">3. 📊 <a name="h-03-how-do-you-read-the-report"><img src="images/icons/heading/README/03-how-do-you-read-the-report.svg" height="36" align="middle" alt="How do you read the report?"></a></span>
@@ -122,11 +143,18 @@ After a run, open `target/pit-reports/index.html`. The first page is the summary
   <img src="image/pit-report-summary.png" alt="PIT report summary: 9 classes, line coverage 134/138 (97%), mutation coverage 308/324 (95%), test strength 308/317 (97%), broken down by package" width="620"/>
 </p>
 
+<img src="images/tables/README/how-do-you-read-the-report.webp" width="700" alt="Table: How do you read the report? (Line coverage, Mutation coverage, Test strength)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: How do you read the report? -->
 | Number                | How it is calculated                        | This project     |
 |-----------------------|---------------------------------------------|------------------|
 | **Line coverage**     | Lines run by tests ÷ all lines              | 134 of 138 (97%) |
 | **Mutation coverage** | Killed mutants ÷ all mutants                | 308 of 324 (95%) |
 | **Test strength**     | Killed mutants ÷ mutants that a test reaches | 308 of 317 (97%) |
+
+</details>
 
 Test strength leaves out the 7 mutants on code that no test runs. Low mutation coverage with high test
 strength therefore means "write tests for the untested code". Low test strength means "the tests you
@@ -144,6 +172,11 @@ PIT made there, and the list below the code says what each one was and how it en
 
 Each mutator asks for a certain kind of test. The examples are from this repo:
 
+<img src="images/tables/README/each-mutator-asks-for-a-certain-kind-of-test-the-e.webp" width="860" alt="Table: Each mutator asks for a certain kind of test. The examples are from this repo (CONDITIONALS_BOUNDARY, NEGATE_CONDITIONALS, MATH, INLINE_CONSTS, PRIMITIVE_RETURNS, TRUE_RETURNS, FALSE_RETURNS, NULL_RETURNS, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Each mutator asks for a certain kind of test. The examples are from this repo -->
 | Mutator                 | What it changes                          | What kills it                                                    |
 |-------------------------|------------------------------------------|------------------------------------------------------------------|
 | `CONDITIONALS_BOUNDARY` | `> 0` becomes `>= 0`                     | A test exactly on the boundary: `isPositive(0)` is false         |
@@ -156,17 +189,26 @@ Each mutator asks for a certain kind of test. The examples are from this repo:
 | `NULL_RETURNS`          | `build()` returns `null`                 | Using the built object afterwards                                |
 | `VOID_METHOD_CALLS`     | The call to `validateNonNegative` is removed | `assertThrows` for a negative quantity                       |
 
+</details>
+
 `MATH` hides a small trap: `2 * 2` and `2 + 2` are both 4, and anything times or divided by 1 is
 unchanged. Pick test values for which the wrong operator gives a different answer.
 
 PIT groups its mutators. This project switches on `ALL`, to show as many kinds as possible. For real work
 the default group is a better start, because it makes fewer mutants to look through:
 
+<img src="images/tables/README/which-tests-kill-which-mutants.webp" width="700" alt="Table: Which tests kill which mutants? (DEFAULTS, STRONGER, ALL)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Which tests kill which mutants? -->
 | Group      | Mutants in this project | Killed    |
 |------------|------------------------:|----------:|
 | `DEFAULTS` |                     139 | 131 (94%) |
 | `STRONGER` |                     179 | 170 (95%) |
 | `ALL`      |                     324 | 308 (95%) |
+
+</details>
 
 `ALL` includes `INCREMENTS` (`i++` becomes `i--`), but you will not see it in this report. The only
 increment in the code is the loop counter of `isPrime`, and PIT leaves the counters of `for` loops alone
@@ -178,6 +220,11 @@ because changing them tends to cause endless loops.
 **Nine are equivalent mutants.** The changed code behaves exactly like the original, so there is no
 input that could make a test fail:
 
+<img src="images/tables/README/the-16-mutants-that-stay-alive.webp" width="700" alt="Table: The 16 mutants that stay alive (max, min (2), clamp (2), FlatDiscount.apply (1), factorial (2), BankAccount.Builder (2))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The 16 mutants that stay alive -->
 | Where                      | Mutant                                                   | Why nothing changes                                      |
 |----------------------------|----------------------------------------------------------|----------------------------------------------------------|
 | `max`, `min` (2)           | `a >= b` becomes `a > b`, `a <= b` becomes `a < b`       | For equal numbers it does not matter which one you return |
@@ -185,6 +232,8 @@ input that could make a test fail:
 | `FlatDiscount.apply` (1)   | `discounted < 0` becomes `<= 0`                          | For exactly 0 both versions return 0                     |
 | `factorial` (2)            | The `n == 1` check is switched off                       | The method goes one step further: 1 × 0! is still 1      |
 | `BankAccount.Builder` (2)  | The `= 0.0` start value is removed                       | A `double` field starts at 0.0 anyway                    |
+
+</details>
 
 One of them needs a condition. The first `clamp` mutant is equivalent only while `min` is not larger than
 `max`. For the impossible range in `clamp(5, 5, 3)` the original returns 3 and the mutant 5. The code never
@@ -210,12 +259,19 @@ You need JDK 27 and Maven 3.9 or newer. The parent POMs are not on Maven Central
 first: run `mvn -N install` in a checkout of each, in that order.
 [`ci.yml`](.github/workflows/ci.yml) does the same.
 
+<img src="images/tables/README/how-do-you-run-it.webp" width="700" alt="Table: How do you run it? (Tests, then PIT, Tests only, PIT only, Tests and PIT with fewer mutators)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: How do you run it? -->
 | Goal                               | Command                                                        |
 |------------------------------------|----------------------------------------------------------------|
 | Tests, then PIT                    | `mvn test`                                                     |
 | Tests only                         | `mvn test -DskipPitest`                                        |
 | PIT only                           | `mvn test-compile org.pitest:pitest-maven:mutationCoverage`    |
 | Tests and PIT with fewer mutators  | `mvn test -Dmutators=DEFAULTS`                                 |
+
+</details>
 
 A full run takes about 20 seconds. The report is always written to `target/pit-reports/index.html`, and
 each run replaces the one before it.
@@ -243,6 +299,11 @@ src/
 The classes use a few well-known design patterns, so the tests have something more realistic to work on than
 arithmetic:
 
+<img src="images/tables/README/what-is-in-the-project.webp" width="700" alt="Table: What is in the project? (Strategy, Static factory, Null Object, Builder)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What is in the project? -->
 | Pattern        | Where                                | Why                                                                 |
 |----------------|--------------------------------------|---------------------------------------------------------------------|
 | Strategy       | `DiscountStrategy` and its three implementations | `DiscountService` can change the discount at run time   |
@@ -250,8 +311,15 @@ arithmetic:
 | Null Object    | `NoDiscount`                         | "No discount" is an ordinary strategy, so no null checks            |
 | Builder        | `BankAccount.Builder`                | Optional fields are named, and `build()` insists on an account id   |
 
+</details>
+
 The tests use these JUnit features:
 
+<img src="images/tables/README/the-tests-use-these-junit-features.webp" width="700" alt="Table: The tests use these JUnit features (@Nested, @DisplayName, @ParameterizedTest with @CsvSource, @ParameterizedTest with @ValueSource, @BeforeEach, assertThrows, assertAll)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The tests use these JUnit features -->
 | Feature                                                                              | Used for                                                  |
 |--------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | [`@Nested`][Nested], [`@DisplayName`][DisplayName]                                   | Grouping tests by behaviour and describing them in words  |
@@ -259,6 +327,8 @@ The tests use these JUnit features:
 | [`@ParameterizedTest`][ParameterizedTest] with [`@ValueSource`][ValueSource]         | One test for several single inputs                        |
 | [`@BeforeEach`][BeforeEach]                                                          | A fresh object for every test                             |
 | `assertThrows`, `assertAll`                                                          | Rejected input; several checks reported together          |
+
+</details>
 
 <a id="8-how-is-the-build-set-up"></a>
 ## <span style="color:hsl(152,80%,58%)">8. 🔨 <a name="h-08-how-is-the-build-set-up"><img src="images/icons/heading/README/08-how-is-the-build-set-up.svg" height="36" align="middle" alt="How is the build set up?"></a></span>
@@ -271,12 +341,19 @@ org.springframework.boot:spring-boot-starter-parent:4.1.2
         └── com.org.test:mutation-testing:1.0-SNAPSHOT
 ```
 
+<img src="images/tables/README/how-is-the-build-set-up.webp" width="700" alt="Table: How is the build set up? (Java, JUnit (Jupiter), pitest-maven, pitest-junit5-plugin)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: How is the build set up? -->
 | Component            | Version (as of 2026) | Comes from                                |
 |----------------------|----------------------|-------------------------------------------|
 | Java                 | 27                   | super-pom, which also refuses an older JDK |
 | JUnit (Jupiter)      | 6.0.3                | Spring Boot 4.1.2                         |
 | pitest-maven         | 1.30.2               | super-pom `pitest-maven.version`          |
 | pitest-junit5-plugin | 1.2.3                | super-pom `pitest-junit5-plugin.version`  |
+
+</details>
 
 Three things in [`pom.xml`](pom.xml) are worth knowing:
 
